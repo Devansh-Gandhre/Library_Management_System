@@ -161,8 +161,34 @@ member_data = {
 
 while True:
     try:   
-        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/exit: \n")
+        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrow/exit: \n")
         match user_choice.lower():
+            case 'borrow':
+                found = False
+                flag2 = False
+                borrow_input = int(input("Enter the member ID: "))
+                book_input = input("Enter the book name: ")
+                for i in system_data.keys():
+                    if system_data[i].searchSystem(book_input):
+                       for book in system_data[i].books:
+                            if book_input == book.title and book.available == False:
+                                flag2 = True
+                            if book.available == True:
+                                if book_input == book.title:
+                                    book.available = False
+                                    found = True
+                                    break
+                    if found == True:
+                        break
+                                
+                if found == True:
+                    member_data[borrow_input].borrowedBooks.append(book)
+                    print(f"Borrowed Successully!")
+                elif flag2 == True:
+                    print("Book has been already borrowed!")
+                else:
+                    print("Book not found!")
+                        
             case 'deletemember':
                 delete_member = int(input("Enter Member ID: "))
                 if delete_member in member_data:
