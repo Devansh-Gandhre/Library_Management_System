@@ -209,6 +209,7 @@ while True:
                               
                 if found == True:
                     member_data[borrow_input].borrowedBooks.append(book)
+                    member_data[borrow_input].borrowingHistory.append(book)
                     print(f"Borrowed Successully!")
                 if flag3 == False:
                     print("Invalid ID")
@@ -244,7 +245,11 @@ while True:
                             print(f"Borrowed Books: {j}")
                     else:
                         print("Borrowed Books: None")
-
+                    if i.borrowingHistory != []:
+                        for k in i.borrowingHistory:
+                            print(f"Borrowing History: {k}")
+                    else:
+                        print("Borrowing History: None")
             case 'createmember':
                 member_id = int(input("Enter member id: "))
                 member_name = input("Enter member name: ")
