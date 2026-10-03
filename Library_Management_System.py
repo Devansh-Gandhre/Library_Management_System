@@ -161,32 +161,60 @@ member_data = {
 
 while True:
     try:   
-        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrow/exit: \n")
+        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrowBook/returnBook/exit: \n")
         match user_choice.lower():
-            case 'borrow':
-                found = False
-                flag2 = False
+            case 'returnbook':
+                return_input = int(input("Enter the member ID: "))
+                book_return = input("Enter the book name: ")
+                if return_input in member_data:
+                    for i in member_data[return_input].borrowedBooks:
+                        if i.title == book_return:
+                            i.available = True
+                            print("Book returned Successfully!")
+                            member_data[return_input].borrowedBooks.remove(i)
+                            break
+                    else:
+                        print("This book was not borrowed by this member")
+                else:
+                    print("Member doesn't exist!")
+            case 'borrowbook':
+                found = False # Checks if a book was successfully found for borrowing
+                flag2 = False # Checks book availability
+                flag3 = False # Checks whether the member ID is correct
+                flag4 = False # Checks if member already has the book
                 borrow_input = int(input("Enter the member ID: "))
                 book_input = input("Enter the book name: ")
+                if borrow_input in member_data:
+                    flag3 = True
                 for i in system_data.keys():
                     if system_data[i].searchSystem(book_input):
                        for book in system_data[i].books:
+                            if flag3 == True:
+                                if book in member_data[borrow_input].borrowedBooks and book.title == book_input:
+                                    print("The member has already borrowed this book!")
+                                    flag4 = True
+                                    break
                             if book_input == book.title and book.available == False:
                                 flag2 = True
-                            if book.available == True:
+                            if book.available == True and flag4 == False:
                                 if book_input == book.title:
-                                    book.available = False
-                                    found = True
-                                    break
+                                    if borrow_input in member_data:
+                                        book.available = False
+                                        found = True
+                                        break
+                    if flag4 == True:
+                        break
                     if found == True:
                         break
-                                
+                              
                 if found == True:
                     member_data[borrow_input].borrowedBooks.append(book)
                     print(f"Borrowed Successully!")
-                elif flag2 == True:
+                if flag3 == False:
+                    print("Invalid ID")
+                elif found == False and flag2 == True and flag4 == False:
                     print("Book has been already borrowed!")
-                else:
+                elif flag3 == True and found == False and flag4 == False:
                     print("Book not found!")
                         
             case 'deletemember':
@@ -207,7 +235,15 @@ while True:
                     print("Member not found!")
             case 'listmembers':
                 for i in member_data.values():
-                    print(f"Member ID: {i.member_id}     Member Name: {i.name}       Member Email: {i.email}")
+                    print("\n")
+                    print(f"Member ID: {i.member_id}")
+                    print(f"Member name: {i.name}")
+                    print(f"Member Email: {i.email}")
+                    if i.borrowedBooks != []:
+                        for j in i.borrowedBooks:
+                            print(f"Borrowed Books: {j}")
+                    else:
+                        print("Borrowed Books: None")
 
             case 'createmember':
                 member_id = int(input("Enter member id: "))
