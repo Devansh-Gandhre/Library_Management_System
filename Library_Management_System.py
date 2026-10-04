@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import json as j
 
 print("\n")
 print(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~WELCOME TO LIBRARY MANAGEMENT SYSTEM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
@@ -67,6 +68,15 @@ class Library:
                 return True
         else:
             return False
+    def to_dict(self):
+        lst = []
+        for i in self.books:
+            result = i.to_dict()
+            lst.append(result)
+        return{
+            "name": self.name,
+            "books": lst
+        }
 
 class Book:
     def __init__(self, title, author, genre, isbn, publicYear, available):
@@ -78,6 +88,15 @@ class Book:
         self.available = available
     def __str__(self):
         return f"{self.title}, {self.author}, {self.genre}, {self.isbn}, {self.publicYear}, {self.available}"
+    def to_dict(self):
+        return{
+            "title": self.title,
+            "author": self.author,
+            "genre": self.genre,
+            "isbn": self.isbn,
+            "publicYear": self.publicYear,
+            "available": self.available
+        }
 
 class Member:
     def __init__(self, member_id, name, email, borrowedBooks, borrowingHistory):
@@ -86,6 +105,25 @@ class Member:
         self.email = email
         self.borrowedBooks = borrowedBooks
         self.borrowingHistory = borrowingHistory
+    def to_dict(self):
+        lst = []
+        for i,k in self.borrowedBooks.items():
+            result = {
+                "book": i.to_dict(),
+                "due_date": k.isoformat()
+            }
+            lst.append(result)
+        lst1 = []
+        for j in self.borrowingHistory:
+            result = j.to_dict()
+            lst1.append(result)
+        return{
+            "member_id": self.member_id,
+            "name": self.name,
+            "email": self.email,
+            "borrowedBooks": lst,
+            "borrowingHistory": lst1
+        }
 
 class BorrowingRecord:
     def __init__(self, book_name, ISBN, borrow_date, due_date, return_date, returned, fine):
@@ -98,6 +136,26 @@ class BorrowingRecord:
         self.fine = fine
     def __str__(self):
             return f"Book name: {self.book_name}\nISBN: {self.ISBN}\nBorrowing Date: {self.borrow_date}\nDue date: {self.due_date}\nReturn date: {self.return_date}\nReturned Status: {self.returned}\nLate fine: ₹{self.fine}"
+    
+    def to_dict(self):
+        if self.return_date != None:
+            result = self.return_date.isoformat()
+        else:
+            result = None
+        return{
+            "book_name": self.book_name,
+            "ISBN": self.ISBN,
+            "borrow_date": self.borrow_date.isoformat(),
+            "due_date": self.due_date.isoformat(),
+            "return_date": result,
+            "returned": self.returned,
+            "fine": self.fine
+        }
+'''
+This hardcoded data acts as seed data for the first run.
+If the JSON files do not exist, FileNotFoundError is handled
+and this initial data is saved into the JSON files.
+'''
 member1 = Member(1001, "TestUser_01", "testuser01@example.com", {}, [])
 member2 = Member(1002, "TestUser_02", "testuser02@example.com", {}, [])
 member3 = Member(1003, "TestUser_03", "testuser03@example.com", {}, [])
@@ -173,6 +231,77 @@ member_data = {
     1010: member10
 }
 
+def save(system_data, member_data):
+    system_dict = {}
+    member_dict ={}
+    for lib,obj in system_data.items():
+        converted = obj.to_dict()
+        system_dict[lib] = converted
+
+    for memb, obj in member_data.items():
+        member_conversion = obj.to_dict()
+        member_dict[memb] = member_conversion
+
+    with open('Course/Projects/Library_Management_System/library_data.json','w') as file:
+        j.dump(system_dict, file, indent=4)
+
+    with open('Course/Projects/Library_Management_System/member_data.json','w') as f:
+        j.dump(member_dict, f, indent=4)
+
+
+def load_library_data():
+    with open('Course/Projects/Library_Management_System/library_data.json','r') as file:
+        rebuild_dict = {}
+        data_lib = j.load(file)
+        for a,b in data_lib.items():
+            mylst = []
+            books = b["books"]
+            for book_data in books:
+                book = Book(**book_data)
+                mylst.append(book)
+            rebuild_dict[a] = Library(b["name"], mylst)
+    return rebuild_dict        
+
+def load_member_data(system_data):
+    with open('Course/Projects/Library_Management_System/member_data.json', 'r') as file:
+        rebuild_member = {}
+        data_memb = j.load(file)
+        for a, b in data_memb.items():
+            mydict = {}
+            mylistx = []
+            borrowed = b["borrowedBooks"]
+            history = b["borrowingHistory"]
+            for borrow in borrowed:
+                flag6 = False # Checks if the system_data book matches to json converted book
+                borr = borrow["book"]
+                for i in system_data.values():
+                    for book in i.books:
+                        if book.isbn == borr["isbn"]:
+                            d = book
+                            mydict[d] = date.fromisoformat(borrow["due_date"])
+                            flag6 = True
+                            break
+                if flag6 == False:
+                    print("ISBN was not found!")
+                        
+            for histo in history:
+                histo["borrow_date"] = date.fromisoformat(histo["borrow_date"])
+                histo["due_date"] = date.fromisoformat(histo["due_date"])
+                if histo["return_date"] != None:
+                    histo["return_date"] = date.fromisoformat(histo["return_date"])
+                hist = BorrowingRecord(**histo)
+                mylistx.append(hist)
+            rebuild_member[int(a)] = Member(b["member_id"], b["name"], b["email"], mydict, mylistx)
+    return rebuild_member
+
+try:
+    loaded_system_data = load_library_data()
+    loaded_member_data = load_member_data(loaded_system_data)
+except FileNotFoundError:
+    save(system_data, member_data)
+else:
+    system_data = loaded_system_data
+    member_data = loaded_member_data
 while True:
     try:   
         user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrowBook/returnBook/viewBorrowingHistory/viewMemberHistory/exit: \n")
@@ -217,6 +346,7 @@ while True:
                                     else:
                                         record.fine = 0
                             member_data[return_input].borrowedBooks.pop(i)
+                            save(system_data, member_data)
                             break
                     else:
                         print("This book was not borrowed by this member")
@@ -259,6 +389,7 @@ while True:
                     member_data[borrow_input].borrowedBooks[book] = due_date 
                     record = BorrowingRecord(book.title, book.isbn, borrow_date, due_date, None, False, 0)
                     member_data[borrow_input].borrowingHistory.append(record)
+                    save(system_data, member_data)
                     print(f"Borrowed Successully!")
                 if flag3 == False:
                     print("Invalid member ID")
@@ -271,6 +402,7 @@ while True:
                 delete_member = int(input("Enter Member ID: "))
                 if delete_member in member_data:
                     member_data.pop(delete_member, None)
+                    save(system_data, member_data)
                     print("Member deleted Successfully!")
                 else:
                     print("Member doesn't exist!")
@@ -289,7 +421,7 @@ while True:
                     print(f"Member ID: {i.member_id}")
                     print(f"Member name: {i.name}")
                     print(f"Member Email: {i.email}")
-                    if i.borrowedBooks != []:
+                    if i.borrowedBooks != {}:
                         for j in i.borrowedBooks:
                             print(f"Borrowed Books: {j}")
                     else:
@@ -308,6 +440,8 @@ while True:
                 if member_id not in member_data:
                     new_member = Member(member_id, member_name, member_email, {}, [])
                     member_data[member_id] = new_member
+                    save(system_data,member_data)
+                    print("Member created successfully!")
                 else:
                     print("Duplicate members not allowed: ")
 
@@ -335,6 +469,7 @@ while True:
                     remove1_input = input("Enter the book name that needs to be remove: ").strip()
                     flag = system_data[remove_input].remove(remove1_input)
                     if flag == 1:
+                        save(system_data, member_data)
                         print(f"Removed {remove1_input} from {remove_input} successfully!")
                 else:
                     print("Library doesn't exist!")
@@ -343,6 +478,7 @@ while True:
                 rename1_input = input("Enter the new library name: ").strip()
                 if rename1_input not in system_data:
                     system_data[rename1_input] = system_data.pop(rename_input, None)
+                    save(system_data, member_data)
                     print(f"Renamed {rename_input} to {rename1_input} successfully!")
                 else:
                     print("Library names must be unique! Try a different name!")
@@ -350,6 +486,7 @@ while True:
                 delete_input = input("Enter the name of the library to be deleted: ").strip().lower()
                 if delete_input in system_data:
                     del system_data[delete_input]
+                    save(system_data, member_data)
                     print(f"{delete_input} deleted successfully!")
                 else:
                     print("Library doesn't exist! Check the name again!")
@@ -362,6 +499,7 @@ while True:
                 if library_input.lower() not in system_data:
                     new_library = Library(library_input, [])
                     system_data[library_input.lower()] = new_library 
+                    save(system_data, member_data)
                     print(f"{library_input} has been created succesfully! \n")
                 else:
                     print("Library name must be unique!(please check the existing libraries using libraries operation)")
@@ -376,6 +514,7 @@ while True:
                 if result == False:
                     print(f"Duplicate books not allowed!, {user_input2} already contains {title_input}({isbn_input} ISBN already exists in the library)")
                 else:
+                    save(system_data, member_data)
                     print("Book added succesfully!\n")
             case 'display':
                 display_input = input("Enter the name of the library you want to see: \n").strip()
