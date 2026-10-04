@@ -1,6 +1,9 @@
+from datetime import date, timedelta
+
 print("\n")
-print("                     WELCOME TO LIBRARY MANAGEMENT SYSTEM                    ")
-print("\n")
+print(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~WELCOME TO LIBRARY MANAGEMENT SYSTEM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+print(f"Todays Date: {date.today()}")
+
 def greet(fx):
     def mfx(*args, **kwargs):
         print(f"Welcome to the {fx.__name__} function!")
@@ -83,17 +86,28 @@ class Member:
         self.email = email
         self.borrowedBooks = borrowedBooks
         self.borrowingHistory = borrowingHistory
-    
-member1 = Member(1001, "TestUser_01", "testuser01@example.com", [], [])
-member2 = Member(1002, "TestUser_02", "testuser02@example.com", [], [])
-member3 = Member(1003, "TestUser_03", "testuser03@example.com", [], [])
-member4 = Member(1004, "TestUser_04", "testuser04@example.com", [], [])
-member5 = Member(1005, "TestUser_05", "testuser05@example.com", [], [])
-member6 = Member(1006, "TestUser_06", "testuser06@example.com", [], [])
-member7 = Member(1007, "TestUser_07", "testuser07@example.com", [], [])
-member8 = Member(1008, "TestUser_08", "testuser08@example.com", [], [])
-member9 = Member(1009, "TestUser_09", "testuser09@example.com", [], [])
-member10 = Member(1010, "TestUser_10", "testuser10@example.com", [], [])
+
+class BorrowingRecord:
+    def __init__(self, book_name, ISBN, borrow_date, due_date, return_date, returned, fine):
+        self.book_name = book_name
+        self.ISBN = ISBN
+        self.borrow_date = borrow_date
+        self.due_date = due_date
+        self.return_date = return_date
+        self.returned = returned
+        self.fine = fine
+    def __str__(self):
+            return f"Book name: {self.book_name}\nISBN: {self.ISBN}\nBorrowing Date: {self.borrow_date}\nDue date: {self.due_date}\nReturn date: {self.return_date}\nReturned Status: {self.returned}\nLate fine: ₹{self.fine}"
+member1 = Member(1001, "TestUser_01", "testuser01@example.com", {}, [])
+member2 = Member(1002, "TestUser_02", "testuser02@example.com", {}, [])
+member3 = Member(1003, "TestUser_03", "testuser03@example.com", {}, [])
+member4 = Member(1004, "TestUser_04", "testuser04@example.com", {}, [])
+member5 = Member(1005, "TestUser_05", "testuser05@example.com", {}, [])
+member6 = Member(1006, "TestUser_06", "testuser06@example.com", {}, [])
+member7 = Member(1007, "TestUser_07", "testuser07@example.com", {}, [])
+member8 = Member(1008, "TestUser_08", "testuser08@example.com", {}, [])
+member9 = Member(1009, "TestUser_09", "testuser09@example.com", {}, [])
+member10 = Member(1010, "TestUser_10", "testuser10@example.com", {}, [])
 
 
 book1 = Book("Atomic Habits", "James Clear", "Self-help", "9780735211292", 2018, True)
@@ -161,8 +175,30 @@ member_data = {
 
 while True:
     try:   
-        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrowBook/returnBook/exit: \n")
+        user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrowBook/returnBook/viewBorrowingHistory/viewMemberHistory/exit: \n")
         match user_choice.lower():
+            case 'viewmemberhistory':
+                history_input = int(input("Enter the member ID: "))
+                if history_input in member_data:
+                    if member_data[history_input].borrowingHistory != []:
+                        for g in member_data[history_input].borrowingHistory:
+                            print(g)
+                            print("\n")
+                    else:
+                        print("No borrowing records found!")
+                else:
+                    print("Member doesn't exist!")
+            case 'viewborrowinghistory':
+                flag5 = False # Checks if record is present
+                for h in member_data.values():
+                    if h.borrowingHistory != []:
+                        for m in h.borrowingHistory:
+                            flag5 = True
+                            print(m)
+                            print("\n")
+                if flag5 == False:
+                    print("No borrowing records found!")
+                    
             case 'returnbook':
                 return_input = int(input("Enter the member ID: "))
                 book_return = input("Enter the book name: ")
@@ -171,7 +207,16 @@ while True:
                         if i.title == book_return:
                             i.available = True
                             print("Book returned Successfully!")
-                            member_data[return_input].borrowedBooks.remove(i)
+                            for record in member_data[return_input].borrowingHistory:
+                                if record.ISBN == i.isbn and record.returned == False:
+                                    record.return_date = date.today()
+                                    record.returned = True
+                                    late_days = (record.return_date - record.due_date).days
+                                    if late_days > 0:
+                                        record.fine = 10 * late_days
+                                    else:
+                                        record.fine = 0
+                            member_data[return_input].borrowedBooks.pop(i)
                             break
                     else:
                         print("This book was not borrowed by this member")
@@ -184,6 +229,7 @@ while True:
                 flag4 = False # Checks if member already has the book
                 borrow_input = int(input("Enter the member ID: "))
                 book_input = input("Enter the book name: ")
+                borrow_days = int(input("Enter number of days for borrowing: "))
                 if borrow_input in member_data:
                     flag3 = True
                 for i in system_data.keys():
@@ -208,11 +254,14 @@ while True:
                         break
                               
                 if found == True:
-                    member_data[borrow_input].borrowedBooks.append(book)
-                    member_data[borrow_input].borrowingHistory.append(book)
+                    borrow_date = date.today()
+                    due_date = borrow_date + timedelta(days = borrow_days)
+                    member_data[borrow_input].borrowedBooks[book] = due_date 
+                    record = BorrowingRecord(book.title, book.isbn, borrow_date, due_date, None, False, 0)
+                    member_data[borrow_input].borrowingHistory.append(record)
                     print(f"Borrowed Successully!")
                 if flag3 == False:
-                    print("Invalid ID")
+                    print("Invalid member ID")
                 elif found == False and flag2 == True and flag4 == False:
                     print("Book has been already borrowed!")
                 elif flag3 == True and found == False and flag4 == False:
@@ -247,15 +296,17 @@ while True:
                         print("Borrowed Books: None")
                     if i.borrowingHistory != []:
                         for k in i.borrowingHistory:
-                            print(f"Borrowing History: {k}")
+                            print(f"\nBorrowing History: ")
+                            print(k)
                     else:
                         print("Borrowing History: None")
+                    print("\n")
             case 'createmember':
                 member_id = int(input("Enter member id: "))
                 member_name = input("Enter member name: ")
                 member_email = input("Enter Email: ")
                 if member_id not in member_data:
-                    new_member = Member(member_id, member_name, member_email, [], [])
+                    new_member = Member(member_id, member_name, member_email, {}, [])
                     member_data[member_id] = new_member
                 else:
                     print("Duplicate members not allowed: ")
