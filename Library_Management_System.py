@@ -1,6 +1,15 @@
 from datetime import date, timedelta
 import json as j
+import logging
+import sys
 
+logging.basicConfig(
+    filename = "Course/Projects/Library_Management_System/library.log",
+    level = logging.INFO,
+    format = "%(asctime)s - %(levelname)s - %(message)s"
+)
+
+logging.info("Library Management System started")
 print("\n")
 print(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~WELCOME TO LIBRARY MANAGEMENT SYSTEM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
 print(f"Todays Date: {date.today()}")
@@ -232,22 +241,27 @@ member_data = {
 }
 
 def save(system_data, member_data):
-    system_dict = {}
-    member_dict ={}
-    for lib,obj in system_data.items():
-        converted = obj.to_dict()
-        system_dict[lib] = converted
+    try:
+        system_dict = {}
+        member_dict ={}
+        for lib,obj in system_data.items():
+            converted = obj.to_dict()
+            system_dict[lib] = converted
 
-    for memb, obj in member_data.items():
-        member_conversion = obj.to_dict()
-        member_dict[memb] = member_conversion
+        for memb, obj in member_data.items():
+            member_conversion = obj.to_dict()
+            member_dict[memb] = member_conversion
 
-    with open('Course/Projects/Library_Management_System/library_data.json','w') as file:
-        j.dump(system_dict, file, indent=4)
+        with open('Course/Projects/Library_Management_System/library_data.json','w') as file:
+            j.dump(system_dict, file, indent=4)
 
-    with open('Course/Projects/Library_Management_System/member_data.json','w') as f:
-        j.dump(member_dict, f, indent=4)
-
+        with open('Course/Projects/Library_Management_System/member_data.json','w') as f:
+            j.dump(member_dict, f, indent=4)
+    except Exception as e:
+        logging.error(f"Error occur while saving - {e}")
+        sys.exit()
+    else:
+        logging.info("Save was successful")
 
 def load_library_data():
     with open('Course/Projects/Library_Management_System/library_data.json','r') as file:
@@ -297,11 +311,20 @@ def load_member_data(system_data):
 try:
     loaded_system_data = load_library_data()
     loaded_member_data = load_member_data(loaded_system_data)
-except FileNotFoundError:
-    save(system_data, member_data)
+except Exception as e:
+    if isinstance(e,FileNotFoundError):
+        save(system_data, member_data)
+        logging.info("JSON files not found. Creating initial library data.")
+    elif isinstance(e, j.JSONDecodeError):
+        logging.error(f"JSON files have been corrupted: {e}")
+        sys.exit(f"Exiting program (Reason: Corrupted JSON data - {e})")
+    else:
+        logging.error(f"Exiting Program - Error occurred {e}")
+        sys.exit()
 else:
     system_data = loaded_system_data
     member_data = loaded_member_data
+    logging.info("JSON files were loaded properly")
 while True:
     try:   
         user_choice = input("\nEnter your operation: libraries/createLibrary/delete/rename/add/remove/searchLib/searchSystem/display/count/createMember/listMembers/searchMember/deleteMember/borrowBook/returnBook/viewBorrowingHistory/viewMemberHistory/exit: \n")
@@ -336,6 +359,7 @@ while True:
                         if i.title == book_return:
                             i.available = True
                             print("Book returned Successfully!")
+                            logging.info(f"Book '{book_return}' returned successfully by member {member_data[return_input].name}")
                             for record in member_data[return_input].borrowingHistory:
                                 if record.ISBN == i.isbn and record.returned == False:
                                     record.return_date = date.today()
@@ -350,6 +374,7 @@ while True:
                             break
                     else:
                         print("This book was not borrowed by this member")
+                        logging.warning(f"Return attempt failed: Book '{book_return}' has not been borrowed by member {member_data[return_input].name}")
                 else:
                     print("Member doesn't exist!")
             case 'borrowbook':
@@ -391,12 +416,16 @@ while True:
                     member_data[borrow_input].borrowingHistory.append(record)
                     save(system_data, member_data)
                     print(f"Borrowed Successully!")
+                    logging.info(f"Book '{book_input}' borrowed by member {borrow_input} successfully")
                 if flag3 == False:
                     print("Invalid member ID")
+                    logging.warning(f"Borrow book failed: member ID {borrow_input} is invalid")
                 elif found == False and flag2 == True and flag4 == False:
                     print("Book has been already borrowed!")
+                    logging.warning(f"Borrow attempt failed: Book '{book_input}' is already borrowed")
                 elif flag3 == True and found == False and flag4 == False:
                     print("Book not found!")
+                    logging.warning(f"Borrow attempt failed: Book '{book_input}' was not found")
                         
             case 'deletemember':
                 delete_member = int(input("Enter Member ID: "))
@@ -404,17 +433,21 @@ while True:
                     member_data.pop(delete_member, None)
                     save(system_data, member_data)
                     print("Member deleted Successfully!")
+                    logging.info(f"Member deletion successful: member {delete_member} was deleted")
                 else:
                     print("Member doesn't exist!")
+                    logging.warning(f"Member deletion failed: member {delete_member} doesn't exist")
             case 'searchmember':
                 search_member = int(input("Enter Member ID: "))
                 if search_member in member_data:
                     print("Member found!")
+                    logging.info(f"Member search successful: member {search_member} found")
                     print(search_member)
                     print(member_data[search_member].name)
                     print(member_data[search_member].email)
                 else:
                     print("Member not found!")
+                    logging.warning(f"Member search failed: member {search_member} not found")
             case 'listmembers':
                 for i in member_data.values():
                     print("\n")
@@ -442,8 +475,10 @@ while True:
                     member_data[member_id] = new_member
                     save(system_data,member_data)
                     print("Member created successfully!")
+                    logging.info(f"Member creation successful: member was created with ID {member_id}")
                 else:
                     print("Duplicate members not allowed: ")
+                    logging.warning(f"Member creation failed: member already exists with ID {member_id}")
 
             case 'searchsystem':
                 search_system = input("Enter book name: ")
@@ -527,12 +562,18 @@ while True:
                 print("\n")
             case 'exit':
                 print("Exiting Library System Goodbye...\n")
+                logging.info("Library Management System exited by the user")
                 break
             case _:
                 print("Please enter a valid operation!\n")
+    except KeyboardInterrupt:
+        logging.info("Library Management System stopped by the user")
+        print("\nProgram exited by the user")
+        break
     except Exception as e:
         if isinstance(e, KeyError):
             print("Please Enter a valid library name!")
         elif isinstance(e, ValueError):
             print("Please Enter a valid Integer!")
-
+        else:
+            logging.error(f"Unexpected Error: {e}")
