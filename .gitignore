@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 .vscode/
 TempCodeRunnerFile.py
+library.log
+library_data.json
+member_data.json
