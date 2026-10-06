@@ -3,6 +3,9 @@ from datetime import date
 from models import Library, Book, Member, BorrowingRecord
 import json as j
 import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
 
 def save(system_data, member_data):
     try:
@@ -16,10 +19,10 @@ def save(system_data, member_data):
             member_conversion = obj.to_dict()
             member_dict[memb] = member_conversion
 
-        with open('Course/Projects/Library_Management_System/library_data.json','w') as file:
+        with open(BASE_DIR / 'library_data.json','w') as file:
             j.dump(system_dict, file, indent=4)
 
-        with open('Course/Projects/Library_Management_System/member_data.json','w') as f:
+        with open(BASE_DIR / 'member_data.json','w') as f:
             j.dump(member_dict, f, indent=4)
     except Exception as e:
         logging.error(f"Error occur while saving - {e}")
@@ -28,7 +31,7 @@ def save(system_data, member_data):
         logging.info("Save was successful")
 
 def load_library_data():
-    with open('Course/Projects/Library_Management_System/library_data.json','r') as file:
+    with open(BASE_DIR / 'library_data.json','r') as file:
         rebuild_dict = {}
         data_lib = j.load(file)
         for a,b in data_lib.items():
@@ -41,7 +44,7 @@ def load_library_data():
     return rebuild_dict        
 
 def load_member_data(system_data):
-    with open('Course/Projects/Library_Management_System/member_data.json', 'r') as file:
+    with open(BASE_DIR / 'member_data.json', 'r') as file:
         rebuild_member = {}
         data_memb = j.load(file)
         for a, b in data_memb.items():

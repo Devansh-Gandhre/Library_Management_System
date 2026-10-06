@@ -1,7 +1,11 @@
 import logging
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
 def logs_config():
     logging.basicConfig(
-        filename = "Course/Projects/Library_Management_System/library.log",
+        filename=BASE_DIR / "library.log",
         level = logging.INFO,
         format = "%(asctime)s - %(levelname)s - %(message)s"
     )
