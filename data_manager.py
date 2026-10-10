@@ -44,6 +44,7 @@ def load_library_data():
     return rebuild_dict        
 
 def load_member_data(system_data):
+    claimed_books = set()
     with open(BASE_DIR / 'member_data.json', 'r') as file:
         rebuild_member = {}
         data_memb = j.load(file)
@@ -53,16 +54,25 @@ def load_member_data(system_data):
             borrowed = b["borrowedBooks"]
             history = b["borrowingHistory"]
             for borrow in borrowed:
-                flag6 = False # Checks if the system_data book matches to json converted book
+                flag6 = False
                 borr = borrow["book"]
-                for i in system_data.values():
-                    for book in i.books:
-                        if book.isbn == borr["isbn"]:
-                            d = book
-                            mydict[d] = date.fromisoformat(borrow["due_date"])
+
+                for library in system_data.values():
+                    for book in library.books:
+                        if (
+                            book.isbn == borr["isbn"]
+                            and not book.available
+                            and id(book) not in claimed_books
+                        ):
+                            claimed_books.add(id(book))
+                            mydict[book] = date.fromisoformat(borrow["due_date"])
                             flag6 = True
                             break
-                if flag6 == False:
+
+                    if flag6:
+                        break
+
+                if not flag6:
                     print("ISBN was not found!")
                         
             for histo in history:

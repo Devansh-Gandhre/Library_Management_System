@@ -50,10 +50,9 @@ class Library:
     def searchLibrary(self, book_name):
         for i in self.books:
             if i.title == book_name:
-                print("Book found!")
-                return 
+                return True
         else:
-            print("Book not found!")
+            return False
 
     def searchSystem(self,book_name):
         for i in self.books:

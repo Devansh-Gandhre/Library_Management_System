@@ -1,18 +1,19 @@
-from datetime import date
+# from datetime import date
 import json as j
 import logging
 import sys
 from data_manager import load_library_data, load_member_data, save
-from operations import run_menu
+# from operations import run_menu
 from logger_config import logs_config
 from seed_data import seed_system_data, seed_member_data
+from gui import run_gui
 
 logs_config()
 
 logging.info("Library Management System started")
-print("\n")
-print(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~WELCOME TO LIBRARY MANAGEMENT SYSTEM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
-print(f"Todays Date: {date.today()}")
+# print("\n")
+# print(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~WELCOME TO LIBRARY MANAGEMENT SYSTEM~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+# print(f"Todays Date: {date.today()}")
 
 system_data = seed_system_data()
 member_data = seed_member_data()
@@ -35,4 +36,6 @@ else:
     member_data = loaded_member_data
     logging.info("JSON files were loaded properly")
 
-run_menu(system_data, member_data)
+# GUI mode:
+# run_menu(system_data, member_data)
+run_gui(system_data, member_data)
