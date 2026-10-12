@@ -13,7 +13,7 @@ A Python-based Library Management System built using Object-Oriented Programming
 ## Features
 
 ### Library Management
-- Create, view, rename, search, display, and delete libraries.
+- Create, view, rename, display, and delete libraries.
 - Manage books across multiple libraries.
 - Reject duplicate library names using case-insensitive matching.
 - Suggest existing library names in forms, filtered as you type.
